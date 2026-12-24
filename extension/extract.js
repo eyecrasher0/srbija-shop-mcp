@@ -42,11 +42,28 @@ function productLink(card) {
   return links.size > 3 ? "many" : [...links.values()].sort((a, b) => b.title.length - a.title.length)[0];
 }
 
+// Address of a photo that the page has not loaded yet.
+function lazy(img) {
+  const value = img.dataset.src ?? img.dataset.original ?? img.dataset.lazy ?? img.dataset.lazySrc;
+  try { return value ? new URL(value, location.href).href : null; } catch { return null; }
+}
+
 function imageOf(card) {
   const images = [...card.querySelectorAll("img")]
-    .map((img) => ({ url: img.currentSrc || img.src, size: img.offsetWidth * img.offsetHeight }))
+    .map((img) => ({ url: lazy(img) ?? (img.currentSrc || img.src), size: img.offsetWidth * img.offsetHeight }))
     .filter((i) => i.url.startsWith("https://") && !/\.svg(\?|$)|icon|logo/i.test(i.url));
   return images.sort((a, b) => b.size - a.size)[0]?.url ?? null;
+}
+
+// The photo is often outside the block with the price, so look wider while it is still the same product.
+function photoNear(card, url) {
+  for (let node = card, i = 0; node && node !== document.body && i < 8; node = node.parentElement, i++) {
+    const link = productLink(node);
+    if (link && link.url !== url) return null;
+    const image = imageOf(node);
+    if (image) return image;
+  }
+  return null;
 }
 
 function extractItems() {
@@ -55,7 +72,7 @@ function extractItems() {
     if (["SCRIPT", "STYLE", "OPTION"].includes(element.tagName)) continue;
     const price = priceOf(element);
     if (!price || [...element.children].some((child) => priceOf(child))) continue;
-    if (element.closest("header,footer,nav,form,[hidden]") || isStruck(element)) continue;
+    if (element.closest("header,footer,nav,aside,[hidden]") || isStruck(element)) continue;
     let card = element, link = null;
     for (let i = 0; i < 12 && card && card !== document.body; i++, card = card.parentElement) {
       link = (card.matches("a[href]") && card.parentElement && productLink(card.parentElement)) || productLink(card);
@@ -66,7 +83,7 @@ function extractItems() {
     const size = parseFloat(getComputedStyle(element).fontSize) || 0;
     const old = found.get(link.url);
     if (old && (size < old.size || (size === old.size && price >= old.price))) continue;
-    found.set(link.url, { title: link.title.slice(0, 300), url: link.url, price, size, image: imageOf(card) ?? old?.image ?? null });
+    found.set(link.url, { title: link.title.slice(0, 300), url: link.url, price, size, image: photoNear(card, link.url) ?? old?.image ?? null });
   }
   return [...found.values()].slice(0, 100).map(({ size, ...item }) => item);
 }
