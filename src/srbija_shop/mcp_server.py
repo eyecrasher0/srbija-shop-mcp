@@ -45,12 +45,17 @@ async def search_items(
     page: Annotated[int, Field(ge=1, le=1000)] = 1,
     max_pages: Annotated[int | None, Field(ge=1, le=5, description=(
         "Pages to read in one call. By default 1, or 3 when the shop cannot filter or sort by itself"))] = None,
+    limit: Annotated[int, Field(ge=1, le=100, description="Most items to return")] = 20,
 ) -> SearchResult:
     """Search a shop. Returns items with prices and links."""
     try:
-        return await get_shop(shop).search(SearchQuery(
+        result = await get_shop(shop).search(SearchQuery(
             query=query, price_from=price_from, price_to=price_to, currency=currency,
             condition=condition, city=city, sort=sort, page=page, max_pages=max_pages))
+        if len(result.items) > limit:
+            notes = [*result.notes, f"Showing {limit} of {len(result.items)} items read"]
+            result = result.model_copy(update={"items": result.items[:limit], "notes": notes})
+        return result
     except ShopError as error:
         raise ToolError(str(error)) from error
 

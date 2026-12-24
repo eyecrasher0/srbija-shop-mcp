@@ -23,6 +23,8 @@ class BrowserShop:
         low, high, notes = limits(query)
         data = await self._browser.read(self.url + "/", {
             "mode": "search", "query": query.query, "pages": query.pages_to_read()})
+        if data.get("lost") is True:
+            raise ShopError(f"{self.name} did not open its search page. Ask the user to look at the browser tab.")
         found = data.get("items")
         if not isinstance(found, list):
             raise ShopError("The browser extension sent an unexpected answer")

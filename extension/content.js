@@ -51,13 +51,23 @@
     return copy.innerHTML.slice(0, 3000000);
   }
 
-  const home = location.pathname === "/" && !location.search;
+  // Shops show offers on every page, so nothing is read until this is surely the search page.
+  const words = (job.query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+  function isResults() {
+    if (job.read) return true;
+    if (location.href === job.from) return false;
+    let address = location.pathname + location.search;
+    try { address = decodeURIComponent(address.replaceAll("+", " ")); } catch { /* keep as is */ }
+    return words.every((word) => address.toLowerCase().includes(word));
+  }
+
   let previous = null, waited = 0;
   while (document.visibilityState !== undefined) {
     if (isCheck()) { say("potvrdite da ste čovek, ostalo ide samo."); await sleep(1000); continue; }
     if (job.mode === "search" && job.stage === "open") {
       job.stage = "results";
-      await send({ type: "save", changes: { stage: "results" } });
+      job.from = location.href;
+      await send({ type: "save", changes: { stage: "results", from: job.from } });
       say(openSearch() ? `tražim „${job.query}“…` : `ukucajte „${job.query}“ u pretragu sajta.`);
       await sleep(1500);
       continue;
@@ -66,7 +76,7 @@
     if (job.mode === "item") {
       const product = extractProduct();
       if (product || waited >= 15) data = { product };
-    } else if (!(home && location.pathname === "/" && !location.search)) {
+    } else if (isResults()) {
       const items = extractItems();
       const signature = items.map((i) => i.url).join("\n");
       const settled = items.length && signature === previous && signature !== job.signature;
@@ -89,7 +99,8 @@
         data = { items: job.items, read: job.read, more: !!next };
         if (job.debug) data.html = pageCopy();
       }
-    } else if (waited === 6) say(`ukucajte „${job.query}“ u pretragu sajta.`);
+    } else if (waited === 8) say(`ukucajte „${job.query}“ u pretragu sajta.`);
+    else if (waited >= 60) data = { items: [], lost: true };
     if (data) {
       const ok = await send({ type: "result", data });
       say(ok ? "gotovo, podaci su poslati. Karticu možete zatvoriti." : "asistent više ne čeka odgovor.");

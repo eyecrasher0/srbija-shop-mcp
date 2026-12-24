@@ -60,6 +60,11 @@ def test_details():
             asyncio.run(shop({}).details(bad))
 
 
+def test_lost_search_is_an_error_not_a_result():
+    with pytest.raises(ShopError, match="search page"):
+        asyncio.run(shop({"items": [], "lost": True}).search(SearchQuery(query="x")))
+
+
 def test_wrong_token_and_timeouts():
     seen = []
     with pytest.raises(ShopError, match="extension did not answer"):
