@@ -18,6 +18,14 @@ class SearchQuery(BaseModel):
     city: str | None = Field(None, max_length=100)
     sort: Sort = "default"
     page: int = Field(1, ge=1, le=1000)
+    max_pages: int | None = Field(None, ge=1, le=5, description=(
+        "How many pages to read. By default 1, or 3 when the shop cannot filter or sort by itself"))
+
+    def pages_to_read(self, server_price: bool = False, server_sort: bool = False) -> int:
+        narrowed = self.price_from is not None or self.price_to is not None
+        if self.max_pages:
+            return self.max_pages
+        return 3 if narrowed and not server_price or self.sort != "default" and not server_sort else 1
 
 
 class Item(BaseModel):

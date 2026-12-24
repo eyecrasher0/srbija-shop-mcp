@@ -74,7 +74,7 @@ def test_price_limits_in_euros_and_sort(kind):
     result = asyncio.run(shop.search(SearchQuery(query="tv", price_to=100, currency="eur", sort="price_asc")))
     assert [i.price for i in result.items] == [9999]
     assert any("converted" in n for n in result.notes)
-    assert any("this page only" in n for n in result.notes) == (not (shop.server_price and shop.server_sort))
+    assert any("page(s) read" in n for n in result.notes) == (not (shop.server_price and shop.server_sort))
 
 
 @pytest.mark.parametrize("kind", CARDS)
@@ -92,6 +92,24 @@ def test_nothing_found_used_and_bad_id(kind):
 def test_page_past_the_end_is_empty():
     shop, _ = make(Tehnomedia, listing(Tehnomedia))
     assert asyncio.run(shop.search(SearchQuery(query="tv", page=15))).items == []
+
+
+def test_reads_several_pages_until_the_last():
+    requests = []
+
+    def handle(request):
+        page = int(request.url.params.get("page", 1))
+        requests.append(page)
+        return httpx.Response(200, text=CARDS[Uspon](page, f"{page}0.000") + '<a href="/search/tv?page=4">4</a>')
+
+    def search(**kw):
+        requests.clear()
+        shop = Uspon(PoliteClient(min_interval=0, transport=httpx.MockTransport(handle)))
+        return [i.price for i in asyncio.run(shop.search(SearchQuery(query="tv", **kw))).items], requests[:]
+
+    assert search() == ([10000], [1])
+    assert search(sort="price_desc") == ([30000, 20000, 10000], [1, 2, 3])
+    assert search(page=3, max_pages=5) == ([30000, 40000], [3, 4])
 
 
 def test_changed_markup_is_reported():

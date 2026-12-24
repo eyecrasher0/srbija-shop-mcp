@@ -19,17 +19,21 @@ class BrowserShop:
         if query.condition not in (None, "new"):
             return _nothing(self.id, query, "This shop sells new goods only")
         if query.page > 1:
-            return _nothing(self.id, query, "Only the first page is available; make the query more specific")
+            return _nothing(self.id, query, "This shop always starts from page 1; use max_pages to read more")
         low, high, notes = limits(query)
-        data = await self._browser.read(self.url + "/", {"mode": "search", "query": query.query})
+        data = await self._browser.read(self.url + "/", {
+            "mode": "search", "query": query.query, "pages": query.pages_to_read()})
         found = data.get("items")
         if not isinstance(found, list):
             raise ShopError("The browser extension sent an unexpected answer")
-        items = [item for raw in found[:60] if (item := self._item(raw))]
+        items = [item for raw in found[:300] if (item := self._item(raw))]
         if not items:
             notes.append("No products recognised; the user can check the open browser tab")
+        read = data.get("read") if isinstance(data.get("read"), int) else 1
+        if data.get("more") is True:
+            notes.append(f"There are more pages; {read} read")
         return SearchResult(shop=self.id, total=None, page=1, pages=None,
-                            items=narrow(items, query, low, high, notes), notes=notes)
+                            items=narrow(items, query, low, high, notes, read), notes=notes)
 
     def _item(self, raw) -> Item | None:
         try:

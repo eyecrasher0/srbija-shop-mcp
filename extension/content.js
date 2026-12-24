@@ -44,13 +44,20 @@
     return true;
   }
 
+  // For fixing recognition: SRBIJA_SHOP_DEBUG saves the page on this computer.
+  function pageCopy() {
+    const copy = document.body.cloneNode(true);
+    copy.querySelectorAll("script:not([type='application/ld+json']), style, svg, iframe, input[type=hidden]").forEach((e) => e.remove());
+    return copy.innerHTML.slice(0, 3000000);
+  }
+
   const home = location.pathname === "/" && !location.search;
-  let previous = -1, waited = 0;
+  let previous = null, waited = 0;
   while (document.visibilityState !== undefined) {
     if (isCheck()) { say("potvrdite da ste čovek, ostalo ide samo."); await sleep(1000); continue; }
     if (job.mode === "search" && job.stage === "open") {
       job.stage = "results";
-      await send({ type: "stage", stage: "results" });
+      await send({ type: "save", changes: { stage: "results" } });
       say(openSearch() ? `tražim „${job.query}“…` : `ukucajte „${job.query}“ u pretragu sajta.`);
       await sleep(1500);
       continue;
@@ -61,8 +68,27 @@
       if (product || waited >= 15) data = { product };
     } else if (!(home && location.pathname === "/" && !location.search)) {
       const items = extractItems();
-      if ((items.length && items.length === previous) || waited >= 20) data = { items };
-      previous = items.length;
+      const signature = items.map((i) => i.url).join("\n");
+      const settled = items.length && signature === previous && signature !== job.signature;
+      previous = signature;
+      if (settled || waited >= 20) {
+        const all = new Map([...(job.items ?? []), ...(settled ? items : [])].map((i) => [i.url, i]));
+        job.items = [...all.values()];
+        job.read = (job.read ?? 0) + (settled ? 1 : 0);
+        const next = settled ? nextPage(job.read + 1) : null;
+        if (next && job.read < job.pages) {
+          job.signature = signature;
+          await send({ type: "save", changes: { items: job.items, read: job.read, signature } });
+          say(`čitam stranu ${job.read + 1} od najviše ${job.pages}…`);
+          await sleep(1500);
+          next.click();
+          waited = 0;
+          await sleep(1500);
+          continue;
+        }
+        data = { items: job.items, read: job.read, more: !!next };
+        if (job.debug) data.html = pageCopy();
+      }
     } else if (waited === 6) say(`ukucajte „${job.query}“ u pretragu sajta.`);
     if (data) {
       const ok = await send({ type: "result", data });

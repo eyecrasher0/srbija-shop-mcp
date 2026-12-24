@@ -29,17 +29,17 @@ def limits(query: SearchQuery) -> tuple[int | None, int | None, list[str]]:
 
 
 def narrow(items: list[Item], query: SearchQuery, low: int | None, high: int | None, notes: list[str],
-           server_price: bool = False, server_sort: bool = False) -> list[Item]:
+           read: int, server_price: bool = False, server_sort: bool = False) -> list[Item]:
     """Do on one page what the shop did not do itself."""
     if low is not None or high is not None:
         items = [i for i in items if i.price is not None
                  and (low is None or i.price >= low) and (high is None or i.price <= high)]
         if not server_price:
-            notes.append("Price limits were applied to this page only; other pages may have more")
+            notes.append(f"Price limits were applied to the {read} page(s) read; further pages may have more")
     if query.sort != "default" and not server_sort:
         sign = 1 if query.sort == "price_asc" else -1
         items = sorted(items, key=lambda i: (i.price is None, (i.price or 0) * sign))
-        notes.append("Sorted within this page only")
+        notes.append(f"Sorted within the {read} page(s) read")
     return items
 
 
@@ -102,18 +102,24 @@ class WebShop:
         if query.condition not in (None, "new"):
             return _nothing(self.id, query, "This shop sells new goods only")
         low, high, notes = limits(query)
-        url, params = self.request(query, low, high)
-        page = BeautifulSoup(await self._client.get_text(url, params), "html.parser")
-        cards = page.select(self.card)
-        try:
-            items = [self._item(card) for card in cards]
-            total, pages = self.paging(page, len(items))
-        except (AttributeError, KeyError, TypeError, ValueError) as error:
-            raise ShopError(f"{self.name} changed its search page format") from error
-
-        if pages is not None and query.page > pages:
-            items = []  # Some shops repeat the last page forever.
-        items = narrow(items, query, low, high, notes, self.server_price, self.server_sort)
+        found: dict[str, Item] = {}
+        read = 0
+        wanted = query.pages_to_read(self.server_price, self.server_sort)
+        for number in range(query.page, query.page + wanted):
+            url, params = self.request(query.model_copy(update={"page": number}), low, high)
+            page = BeautifulSoup(await self._client.get_text(url, params), "html.parser")
+            try:
+                items = [self._item(card) for card in page.select(self.card)]
+                total, pages = self.paging(page, len(items))
+            except (AttributeError, KeyError, TypeError, ValueError) as error:
+                raise ShopError(f"{self.name} changed its search page format") from error
+            read += 1
+            if pages is not None and number > pages:
+                break  # Some shops repeat the last page forever.
+            found |= {i.id: i for i in items if i.id not in found}
+            if not items or number == pages:
+                break
+        items = narrow(list(found.values()), query, low, high, notes, read, self.server_price, self.server_sort)
         return SearchResult(shop=self.id, total=total, page=query.page, pages=pages, items=items, notes=notes)
 
     def _item(self, card: Tag) -> Item:

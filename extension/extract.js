@@ -1,8 +1,9 @@
 // Reads products from any shop page: finds prices, then the product link nearest to each price.
-const PRICE = /(\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{2})?\s*(?:RSD|din\b)/i;
+const PRICE = /(\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{2})?\s*(?:RSD|din\b|дин)/i;
 const BARE_PRICE = /^\s*(\d{1,3}(?:\.\d{3})+)(?:,\d{2})?\s*$/;
 const NOT_PRICE = /\brat[aeiu]\b|ušted|mesečn|popust|poštarin|dostav/i;
-const NOT_TITLE = /korp|uporedi|poređenj|želja|detaljnije/i;
+const NOT_TITLE = /korp|uporedi|poređenj|želja|detaljnije|^(u|od) \d+ prodavnic|^u [A-Z]/i;
+const NOT_PRODUCT = /redirect|deeplink|\/(korpa|cart|login)\b/i;
 const clean = (text) => (text ?? "").replace(/\s+/g, " ").trim();
 
 function priceOf(element) {
@@ -20,17 +21,32 @@ function isStruck(element) {
   return false;
 }
 
+// The one product a card links to; "many" when the element already holds several products.
 function productLink(card) {
-  let best = null;
+  const links = new Map();
   for (const link of card.querySelectorAll("a[href]")) {
     const url = new URL(link.href, location.href);
-    if (url.host !== location.host || url.pathname.length < 4) continue;
+    if (url.host !== location.host || url.pathname.length < 4 || NOT_PRODUCT.test(url.pathname)) continue;
     const heading = link.querySelector("h1,h2,h3,h4") ?? link.closest("h1,h2,h3,h4");
-    const text = [heading?.textContent, link.title, link.querySelector("img[alt]")?.alt, link.textContent]
-      .map(clean).find((t) => t.length >= 6 && !PRICE.test(t) && !NOT_TITLE.test(t));
-    if (text && (!best || (heading && !best.heading))) best = { url: url.origin + url.pathname, title: text, heading };
+    const texts = [heading?.textContent, link.title, link.querySelector("img[alt]")?.alt, link.textContent]
+      .map(clean).filter((t) => t.length >= 6 && !PRICE.test(t) && !NOT_TITLE.test(t));
+    if (!texts.length) continue;
+    const key = url.origin + url.pathname;
+    const old = links.get(key);
+    if (!old || (heading && !old.heading)) links.set(key, { url: key, title: texts[0], heading });
   }
-  return best;
+  if (!links.size) return null;
+  const headed = [...links.values()].filter((l) => l.heading);
+  if (headed.length > 1) return "many";
+  if (headed.length === 1) return headed[0];
+  return links.size > 3 ? "many" : [...links.values()].sort((a, b) => b.title.length - a.title.length)[0];
+}
+
+function imageOf(card) {
+  const images = [...card.querySelectorAll("img")]
+    .map((img) => ({ url: img.currentSrc || img.src, size: img.offsetWidth * img.offsetHeight }))
+    .filter((i) => i.url.startsWith("https://") && !/\.svg(\?|$)|icon|logo/i.test(i.url));
+  return images.sort((a, b) => b.size - a.size)[0]?.url ?? null;
 }
 
 function extractItems() {
@@ -41,17 +57,31 @@ function extractItems() {
     if (!price || [...element.children].some((child) => priceOf(child))) continue;
     if (element.closest("header,footer,nav,form,[hidden]") || isStruck(element)) continue;
     let card = element, link = null;
-    for (let i = 0; i < 12 && card && card !== document.body && !link; i++, card = card.parentElement) {
+    for (let i = 0; i < 12 && card && card !== document.body; i++, card = card.parentElement) {
       link = (card.matches("a[href]") && card.parentElement && productLink(card.parentElement)) || productLink(card);
       if (link) break;
     }
-    if (!link) continue;
+    if (!link || link === "many") continue;
+    // The real price is the most prominent one: delivery, savings and instalments are printed smaller.
+    const size = parseFloat(getComputedStyle(element).fontSize) || 0;
     const old = found.get(link.url);
-    if (old) { old.price = Math.min(old.price, price); continue; }
-    const image = card.querySelector("img")?.currentSrc || card.querySelector("img")?.src || null;
-    found.set(link.url, { title: link.title.slice(0, 300), url: link.url, price, image: image?.startsWith("https://") ? image : null });
+    if (old && (size < old.size || (size === old.size && price >= old.price))) continue;
+    found.set(link.url, { title: link.title.slice(0, 300), url: link.url, price, size, image: imageOf(card) ?? old?.image ?? null });
   }
-  return [...found.values()].slice(0, 60);
+  return [...found.values()].slice(0, 100).map(({ size, ...item }) => item);
+}
+
+// Link or button that leads to the given page of results.
+function nextPage(number) {
+  const usable = (e) => !e.disabled && e.getAttribute("aria-disabled") !== "true" && !/\bdisabled\b/.test(e.className) && e.offsetWidth > 0;
+  const controls = [...document.querySelectorAll('a[href], button, [role="button"]')].filter(usable);
+  const label = (e) => clean([e.getAttribute("aria-label"), e.title, e.textContent].filter(Boolean).join(" "));
+  const inPager = (e) => !!e.closest('[class*="pagin" i], [class*="pager" i], [aria-label*="pagin" i], [aria-label*="stran" i], nav ul');
+  return controls.find((e) => e.rel === "next")
+    ?? controls.find((e) => inPager(e) && clean(e.textContent) === String(number))
+    ?? controls.find((e) => inPager(e) && /sledeć|naredn|next|^[›»>]$/i.test(label(e)))
+    ?? controls.find((e) => /^(prikaži|učitaj|vidi) (još|više)( (proizvoda|artikala|rezultata))?$/i.test(clean(e.textContent)))
+    ?? null;
 }
 
 function structured(match) {

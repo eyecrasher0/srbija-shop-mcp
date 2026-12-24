@@ -48,7 +48,7 @@ def test_search_filters_and_drops_foreign_or_broken_items():
              {"title": "Bez cene", "url": SITE + "/p/4"}, "junk"]
     result = asyncio.run(shop({"items": items}, seen=seen).search(SearchQuery(query="tv", price_to=50000)))
     assert [(i.id, i.price) for i in result.items] == [("p/2", 20000)]
-    assert seen == [(SITE + "/", {"mode": "search", "query": "tv"})]
+    assert seen == [(SITE + "/", {"mode": "search", "query": "tv", "pages": 3, "debug": False})]
 
 
 def test_details():

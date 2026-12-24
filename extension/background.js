@@ -15,8 +15,8 @@ async function handle(message, tab) {
   const job = (await api.storage.session.get(key))[key];
   if (!job) return null;
   if (message.type === "get") return job;
-  if (message.type === "stage") {
-    await api.storage.session.set({ [key]: { ...job, stage: message.stage } });
+  if (message.type === "save") {
+    await api.storage.session.set({ [key]: { ...job, ...message.changes } });
     return true;
   }
   if (message.type === "result") {

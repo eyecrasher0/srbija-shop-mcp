@@ -15,6 +15,7 @@ import subprocess
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from .http import ShopError
@@ -47,6 +48,7 @@ class Browser:
 
     async def read(self, url: str, job: dict) -> dict:
         async with self._lock:
+            job = job | {"debug": bool(os.environ.get("SRBIJA_SHOP_DEBUG"))}
             loop = asyncio.get_running_loop()
             answer: asyncio.Future[dict] = loop.create_future()
             seen = threading.Event()
@@ -101,7 +103,11 @@ class Browser:
             threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.1}, daemon=True).start()
             try:
                 self._opener(f"{url}#srbija-shop={server.server_port}.{token}")
-                return await asyncio.wait_for(answer, self._timeout)
+                data = await asyncio.wait_for(answer, self._timeout)
+                if (folder := os.environ.get("SRBIJA_SHOP_DEBUG")) and isinstance(data.get("html"), str):
+                    name = urlsplit(url).hostname or "page"
+                    Path(folder, f"{name}.html").write_text(data["html"], encoding="utf-8")
+                return data
             except TimeoutError:
                 if seen.is_set():
                     raise ShopError("The page was opened but not finished in time. Ask the user to look at the "

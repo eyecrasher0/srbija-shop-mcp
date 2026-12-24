@@ -5,12 +5,12 @@ MCP server i lokalni REST API: AI asistent pretražuje srpske prodavnice i oglas
 | Sajt | id | Šta prodaje | Cena i sortiranje |
 |---|---|---|---|
 | KupujemProdajem | `kupujemprodajem` | oglasi, novo i polovno | ceo sajt |
-| Ananas | `ananas` | marketplace, sve kategorije | samo učitana strana |
+| Ananas | `ananas` | marketplace, sve kategorije | pročitane strane (do 5) |
 | Tehnomedia | `tehnomedia` | bela tehnika, TV, telefoni | ceo sajt |
 | PC Practic | `pcpractic` | računari i oprema | ceo sajt |
-| Uspon | `uspon` | računari i tehnika | samo učitana strana |
+| Uspon | `uspon` | računari i tehnika | pročitane strane (do 5) |
 
-| Gigatron, ePonuda, Idealno | `gigatron`, `eponuda`, `idealno` | tehnika, poređenje cena | preko pregledača, prva strana (eksperimentalno) |
+| Gigatron, ePonuda, Idealno | `gigatron`, `eponuda`, `idealno` | tehnika, poređenje cena | preko pregledača, pročitane strane (do 5), eksperimentalno |
 
 Sajtovi koji (decembar 2026) nisu podržani:
 
@@ -52,7 +52,7 @@ potvrdite da ste čovek, a proširenje pošalje proizvode sa te stranice nazad n
 Ako proširenje nije u podrazumevanom pregledaču, podesite npr. `SRBIJA_SHOP_BROWSER=firefox`.
 
 Proširenje radi samo u karticama koje je otvorio MCP, ne čita kolačiće ni lozinke i ne rešava captcha.
-Jedan zahtev otvara jednu karticu; `search_all_shops` ih ne otvara.
+Jedan zahtev otvara jednu karticu i u njoj čita najviše 5 strana (`max_pages`); `search_all_shops` ih ne otvara.
 
 ### REST API
 
