@@ -88,16 +88,22 @@ function extractItems() {
   return [...found.values()].slice(0, 100).map(({ size, ...item }) => item);
 }
 
+// The shop itself says that the search gave nothing.
+const saysNothingFound = () =>
+  /(nema|0|nula) (pronađenih |traženih )?(rezultata|proizvoda|artikala)\b|(nije|nisu|nismo) (pronađen|našli|pronašli)|nema proizvoda/i
+    .test(clean((document.querySelector("main") ?? document.body).innerText).slice(0, 20000));
+
 // Link or button that leads to the given page of results.
 function nextPage(number) {
-  const usable = (e) => !e.disabled && e.getAttribute("aria-disabled") !== "true" && !/\bdisabled\b/.test(e.className) && e.offsetWidth > 0;
+  const usable = (e) => !e.disabled && e.getAttribute("aria-disabled") !== "true" && !/\bdisabled\b/.test(e.className) && e.offsetWidth > 0
+    && !e.closest('dialog, [role="dialog"], [class*="cookie" i], [class*="consent" i], [class*="cky-" i]');
   const controls = [...document.querySelectorAll('a[href], button, [role="button"]')].filter(usable);
   const label = (e) => clean([e.getAttribute("aria-label"), e.title, e.textContent].filter(Boolean).join(" "));
   const inPager = (e) => !!e.closest('[class*="pagin" i], [class*="pager" i], [aria-label*="pagin" i], [aria-label*="stran" i], nav ul');
   return controls.find((e) => e.rel === "next")
     ?? controls.find((e) => inPager(e) && clean(e.textContent) === String(number))
     ?? controls.find((e) => inPager(e) && /sledeć|naredn|next|^[›»>]$/i.test(label(e)))
-    ?? controls.find((e) => /^(prikaži|učitaj|vidi) (još|više)( (proizvoda|artikala|rezultata))?$/i.test(clean(e.textContent)))
+    ?? controls.find((e) => /^((prikaži|učitaj) još|(prikaži|učitaj|vidi) (još|više) (proizvoda|artikala|rezultata)|učitaj više)$/i.test(clean(e.textContent)))
     ?? null;
 }
 

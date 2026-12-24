@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Srbija Shop MCP",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Šalje proizvode sa stranice koju je otvorio vaš AI asistent u srbija-shop-mcp na ovom računaru.",
   "permissions": ["storage"],
   "host_permissions": [

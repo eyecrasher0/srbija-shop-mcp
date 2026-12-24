@@ -30,7 +30,8 @@ class BrowserShop:
             raise ShopError("The browser extension sent an unexpected answer")
         items = [item for raw in found[:300] if (item := self._item(raw))]
         if not items:
-            notes.append("No products recognised; the user can check the open browser tab")
+            notes.append("The shop says it found nothing" if data.get("nothing") is True else
+                         "No products recognised, which does not mean there are none; check the open browser tab")
         read = data.get("read") if isinstance(data.get("read"), int) else 1
         if data.get("more") is True:
             notes.append(f"There are more pages; {read} read")

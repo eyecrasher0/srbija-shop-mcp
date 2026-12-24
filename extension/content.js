@@ -81,7 +81,9 @@
       const signature = items.map((i) => i.url).join("\n");
       const settled = items.length && signature === previous && signature !== job.signature;
       previous = signature;
-      if (settled || waited >= 20) {
+      // An empty page is believed only when the shop says so or after a long wait.
+      const nothing = !items.length && waited >= 5 && saysNothingFound();
+      if (settled || nothing || waited >= (job.read ? 20 : 60)) {
         const all = new Map([...(job.items ?? []), ...(settled ? items : [])].map((i) => [i.url, i]));
         job.items = [...all.values()];
         job.read = (job.read ?? 0) + (settled ? 1 : 0);
@@ -96,7 +98,7 @@
           await sleep(1500);
           continue;
         }
-        data = { items: job.items, read: job.read, more: !!next };
+        data = { items: job.items, read: job.read, more: !!next, nothing };
         if (job.debug) data.html = pageCopy();
       }
     } else if (waited === 8) say(`ukucajte „${job.query}“ u pretragu sajta.`);
@@ -107,7 +109,9 @@
       return;
     }
     if (waited > 170) return;
-    waited += 1;
+    // Browsers slow down hidden tabs, so waiting there does not count.
+    if (!document.hidden) waited += 1;
+    else if (!job.read) say("otvorite ovu karticu da bi se stranica učitala.");
     await sleep(1000);
   }
 })();
