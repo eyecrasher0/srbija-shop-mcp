@@ -3,7 +3,7 @@
   "name": "srbija-shop-mcp",
   "display_name": "Srbija Shop",
   "version": "0.0.0",
-  "description": "Pretražuje srpske prodavnice i oglase: KupujemProdajem, Ananas, Tehnomedia, PC Practic, Uspon, Gigatron, ePonuda, Idealno.",
+  "description": "Pretražuje srpske prodavnice i oglase: KupujemProdajem, Ananas, Tehnomedia, PC Practic, Uspon, Polovni automobili, 4zida, Gigatron, ePonuda, Idealno.",
   "author": { "name": "EyeCrasher", "url": "https://github.com/eyecrasher0" },
   "homepage": "https://github.com/eyecrasher0/srbija-shop-mcp",
   "server": {
@@ -15,6 +15,8 @@
     { "name": "list_shops", "description": "List supported shops" },
     { "name": "search_items", "description": "Search one shop" },
     { "name": "search_all_shops", "description": "Search every shop with direct access" },
+    { "name": "search_cars", "description": "Search cars on Polovni automobili" },
+    { "name": "search_homes", "description": "Search property on 4zida" },
     { "name": "get_item", "description": "Full details of one item" }
   ],
   "compatibility": { "platforms": ["darwin", "linux", "win32"], "runtimes": { "python": ">=3.11" } },

@@ -3,13 +3,27 @@
 import argparse
 import asyncio
 import sys
-from typing import get_args
+from types import UnionType
+from typing import Literal, get_args, get_origin
 
 from pydantic import ValidationError
 
 from .http import ShopError
-from .models import Condition, Currency, SearchQuery, Sort
-from .providers import describe_shops, get_shop, search_everywhere
+from .models import CarQuery, Condition, Currency, HomeQuery, SearchQuery, Sort
+from .providers import CARS, HOMES, describe_shops, get_shop, search_everywhere
+
+
+def _add_fields(command: argparse.ArgumentParser, model) -> None:
+    """One --option for every field of the query model, which checks the values itself."""
+    for name, field in model.model_fields.items():
+        kind = field.annotation
+        if isinstance(kind, UnionType):
+            kind = get_args(kind)[0]
+        options = {"action": "store_true"} if kind is bool else {
+            "default": field.default, "required": field.is_required(),
+            "choices": get_args(kind) if get_origin(kind) is Literal else None,
+            "type": kind if kind in (int, float) else None}
+        command.add_argument("--" + name.replace("_", "-"), help=field.description, **options)
 
 
 def parser() -> argparse.ArgumentParser:
@@ -30,6 +44,10 @@ def parser() -> argparse.ArgumentParser:
     search.add_argument("--page", type=int, default=1)
     search.add_argument("--max-pages", type=int)
     search.add_argument("--limit", type=int, default=5, help="items per shop")
+    for name, model, text in (("cars", CarQuery, "search cars"), ("homes", HomeQuery, "search flats, houses, land")):
+        command = commands.add_parser(name, help=text)
+        _add_fields(command, model)
+        command.add_argument("--limit", type=int, default=10)
     item = commands.add_parser("item", help="full details of one item")
     item.add_argument("shop")
     item.add_argument("id")
@@ -39,6 +57,10 @@ def parser() -> argparse.ArgumentParser:
 async def answer(args: argparse.Namespace):
     if args.command == "item":
         return await get_shop(args.shop).details(args.id)
+    if args.command in ("cars", "homes"):
+        shop, model = (CARS, CarQuery) if args.command == "cars" else (HOMES, HomeQuery)
+        result = await shop.find(model(**{name: getattr(args, name) for name in model.model_fields}))
+        return result.model_copy(update={"items": result.items[:max(1, args.limit)]})
     query = SearchQuery(**{name: getattr(args, name) for name in SearchQuery.model_fields})
     limit = max(1, args.limit)
     if not args.shop:

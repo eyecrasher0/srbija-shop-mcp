@@ -9,7 +9,8 @@ MCP server i lokalni REST API: AI asistent pretražuje srpske prodavnice i oglas
 | Tehnomedia | `tehnomedia` | bela tehnika, TV, telefoni | ceo sajt |
 | PC Practic | `pcpractic` | računari i oprema | ceo sajt |
 | Uspon | `uspon` | računari i tehnika | pročitane strane (do 5) |
-
+| Polovni automobili | `polovniautomobili` | automobili: marka, model, godište, kilometraža, snaga… | ceo sajt, cene u evrima |
+| 4zida | `4zida` | stanovi, kuće, placevi, lokali, garaže: prodaja i izdavanje | ceo sajt, cene u evrima |
 | Gigatron, ePonuda, Idealno | `gigatron`, `eponuda`, `idealno` | tehnika, poređenje cena | preko pregledača, pročitane strane (do 5), eksperimentalno |
 
 Sajtovi koji (decembar 2026) nisu podržani:
@@ -21,6 +22,8 @@ Sajtovi koji (decembar 2026) nisu podržani:
 - **Dr Techno**: rezultati se učitavaju tek u pregledaču.
 
 Nezvaničan projekat, nije povezan sa navedenim sajtovima.
+
+Na primer: „Nađi Golf 7 dizel od 2015. do 10.000 evra“ ili „Dvosoban stan za izdavanje na Vračaru do 700 evra“.
 
 ## Najlakše: pošaljite link svom AI asistentu
 

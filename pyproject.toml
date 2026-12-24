@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "srbija-shop-mcp"
-version = "0.2.0"
+version = "0.3.0"
 description = "MCP server and local REST API for searching Serbian shops and marketplaces"
 readme = "README.md"
 license = "GPL-3.0-only"

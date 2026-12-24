@@ -6,16 +6,14 @@ phone numbers and account ids are deliberately never copied into results.
 
 import json
 import re
-import unicodedata
 
 from ..http import PoliteClient, ShopError
 from ..models import Item, ItemDetails, SearchQuery, SearchResult
-from ..text import plain
+from ..text import fold, hide_phones, plain
 
 BASE = "https://www.kupujemprodajem.com"
 _STATE = re.compile(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', re.S)
 _ORDER = {"price_asc": "price", "price_desc": "price desc"}
-_PHONE = re.compile(r"(?<![\w.])(?:\+|00)?\d(?:[ \t/.\-()]{0,3}\d){7,13}(?!\w)")
 
 
 def _state(page: str) -> dict:
@@ -26,20 +24,8 @@ def _state(page: str) -> dict:
         raise ShopError("KupujemProdajem changed its page format") from error
 
 
-def _fold(text: str) -> str:
-    text = text.casefold().replace("đ", "dj")
-    return "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c))
-
-
-def _hide_phones(text: str) -> str:
-    def replace(match: re.Match) -> str:
-        digits = re.sub(r"\D", "", match[0])
-        return "[phone hidden]" if digits.startswith(("0", "381")) else match[0]
-    return _PHONE.sub(replace, text)
-
-
 def _plain(text: str) -> str:
-    return _hide_phones(plain(text))
+    return hide_phones(plain(text))
 
 
 def _number(value) -> int | None:
@@ -83,9 +69,9 @@ class KupujemProdajem:
     async def _city_id(self, city: str) -> int:
         if not self._cities:
             state = _state(await self._client.get_text(BASE + "/"))
-            self._cities = {_fold(c["name"]): c["id"] for c in state["location"]["byId"].values()}
+            self._cities = {fold(c["name"]): c["id"] for c in state["location"]["byId"].values()}
         try:
-            return self._cities[_fold(city.strip())]
+            return self._cities[fold(city.strip())]
         except KeyError:
             raise ShopError(f"KupujemProdajem has no city '{city}'") from None
 

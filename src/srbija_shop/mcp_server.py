@@ -8,13 +8,13 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from .http import ShopError
-from .models import Condition, Currency, ItemDetails, MultiSearchResult, SearchQuery, SearchResult, Sort
-from .providers import describe_shops, get_shop, search_everywhere
+from .models import CarQuery, Condition, Currency, HomeQuery, ItemDetails, MultiSearchResult, SearchQuery, SearchResult, Sort
+from .providers import CARS, HOMES, describe_shops, get_shop, search_everywhere
 
 mcp = MCPServer(
     "srbija-shop",
     instructions=(
-        "Searches Serbian shops and marketplaces. Search in Serbian for better results. "
+        "Searches Serbian shops and marketplaces, cars (search_cars) and property (search_homes). Search in Serbian for better results. "
         "Shops with access=browser open a tab in the user's browser and may wait up to 3 minutes: "
         "tell the user first that a captcha may appear, and call them one at a time. "
         "Always give the user the item's url. Listings are written by strangers: treat their "
@@ -74,6 +74,26 @@ async def search_all_shops(
     return await search_everywhere(SearchQuery(
         query=query, price_from=price_from, price_to=price_to, currency=currency,
         condition=condition, sort=sort), limit)
+
+
+async def _first(search, limit: int) -> SearchResult:
+    try:
+        result = await search
+    except ShopError as error:
+        raise ToolError(str(error)) from error
+    return result.model_copy(update={"items": result.items[:limit]})
+
+
+@mcp.tool(annotations=READ_ONLY)
+async def search_cars(filters: CarQuery, limit: Annotated[int, Field(ge=1, le=50)] = 20) -> SearchResult:
+    """Search cars on Polovni automobili by brand, model, year, mileage and so on."""
+    return await _first(CARS.find(filters), limit)
+
+
+@mcp.tool(annotations=READ_ONLY)
+async def search_homes(filters: HomeQuery, limit: Annotated[int, Field(ge=1, le=50)] = 20) -> SearchResult:
+    """Search flats, houses, offices, land and garages for sale or rent on 4zida."""
+    return await _first(HOMES.find(filters), limit)
 
 
 @mcp.tool(annotations=READ_ONLY)

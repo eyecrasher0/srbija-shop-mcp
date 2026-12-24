@@ -7,6 +7,9 @@ from pydantic import BaseModel, Field
 Currency = Literal["rsd", "eur"]
 Condition = Literal["new", "as-new", "used", "damaged"]
 Sort = Literal["default", "price_asc", "price_desc"]
+Fuel = Literal["petrol", "diesel", "lpg", "cng", "hybrid", "electric"]
+Body = Literal["sedan", "hatchback", "wagon", "coupe", "convertible", "minivan", "suv", "pickup"]
+Region = Literal["belgrade", "vojvodina", "central", "east", "south", "west", "kosovo"]
 
 
 class SearchQuery(BaseModel):
@@ -28,6 +31,49 @@ class SearchQuery(BaseModel):
         return 3 if narrowed and not server_price or self.sort != "default" and not server_sort else 1
 
 
+class CarQuery(BaseModel):
+    """Prices are in euros."""
+
+    model_config = {"extra": "forbid"}
+
+    brand: str = Field(min_length=1, max_length=50, description="For example Volkswagen")
+    model: str | None = Field(None, max_length=50, description="For example Golf 7, or Golf for every generation")
+    price_from: int | None = Field(None, ge=0)
+    price_to: int | None = Field(None, ge=0)
+    year_from: int | None = Field(None, ge=1900, le=2100)
+    year_to: int | None = Field(None, ge=1900, le=2100)
+    mileage_to: int | None = Field(None, ge=0, description="Kilometres")
+    power_from: int | None = Field(None, ge=1, le=3000, description="Horsepower (KS)")
+    power_to: int | None = Field(None, ge=1, le=3000, description="Horsepower (KS)")
+    fuel: Fuel | None = None
+    gearbox: Literal["manual", "automatic"] | None = None
+    body: Body | None = None
+    region: Region | None = None
+    undamaged: bool = Field(False, description="Only cars the seller marked as not damaged")
+    sort: Literal["default", "price_asc", "price_desc", "mileage_asc", "year_desc"] = "default"
+    page: int = Field(1, ge=1, le=1000)
+
+
+class HomeQuery(BaseModel):
+    """Prices are in euros, monthly when renting."""
+
+    model_config = {"extra": "forbid"}
+
+    place: str | None = Field(None, max_length=100, description=(
+        "City or district: Niš, Vračar, 'Palilula, Niš'. All of Serbia when omitted"))
+    deal: Literal["sale", "rent"] = "sale"
+    kind: Literal["apartment", "house", "office", "land", "garage"] = "apartment"
+    price_from: int | None = Field(None, ge=0)
+    price_to: int | None = Field(None, ge=0)
+    area_from: int | None = Field(None, ge=0, description="m², or ares (100 m²) for land")
+    area_to: int | None = Field(None, ge=0, description="m², or ares (100 m²) for land")
+    rooms_from: float | None = Field(None, ge=0.5, le=10, description=(
+        "Apartments only. Serbian count includes the living room: 0.5 is a studio, 2 is dvosoban"))
+    rooms_to: float | None = Field(None, ge=0.5, le=10)
+    sort: Literal["default", "price_asc", "price_desc", "newest", "area_asc", "area_desc"] = "default"
+    page: int = Field(1, ge=1, le=1000)
+
+
 class Item(BaseModel):
     shop: str
     id: str
@@ -44,11 +90,11 @@ class Item(BaseModel):
     updated: str | None = None
     image: str | None = None
     url: str
+    attributes: dict[str, str] = {}
 
 
 class ItemDetails(Item):
     description: str = ""
-    attributes: dict[str, str] = {}
     images: list[str] = []
     in_stock: bool | None = None
     price_fixed: bool = False

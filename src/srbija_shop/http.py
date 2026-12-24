@@ -5,7 +5,7 @@ import time
 
 import httpx
 
-USER_AGENT = "srbija-shop-mcp/0.2 (personal shopping assistant)"
+USER_AGENT = "srbija-shop-mcp/0.3 (personal shopping assistant)"
 
 
 class ShopError(Exception):
@@ -26,7 +26,7 @@ class PoliteClient:
         self._lock = asyncio.Lock()
         self._last = float("-inf")
 
-    async def get_text(self, url: str, params: dict | None = None) -> str:
+    async def get_text(self, url: str, params: dict | list[tuple[str, str]] | None = None) -> str:
         key = str(httpx.URL(url, params=params) if params else httpx.URL(url))
         async with self._lock:
             now = time.monotonic()

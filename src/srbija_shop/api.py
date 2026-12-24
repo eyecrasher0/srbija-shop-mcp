@@ -10,10 +10,10 @@ from fastapi.responses import JSONResponse
 from pydantic import Field
 
 from .http import NotFound, ShopError
-from .models import ItemDetails, MultiSearchResult, SearchQuery, SearchResult
-from .providers import describe_shops, get_shop, search_everywhere
+from .models import CarQuery, HomeQuery, ItemDetails, MultiSearchResult, SearchQuery, SearchResult
+from .providers import CARS, HOMES, describe_shops, get_shop, search_everywhere
 
-app = FastAPI(title="Srbija Shop API", version="0.2.0")
+app = FastAPI(title="Srbija Shop API", version="0.3.0")
 
 
 @app.exception_handler(ShopError)
@@ -33,6 +33,16 @@ class EverywhereQuery(SearchQuery):
 @app.get("/search")
 async def search_all(query: Annotated[EverywhereQuery, Query()]) -> MultiSearchResult:
     return await search_everywhere(query, query.limit)
+
+
+@app.get("/cars")
+async def cars(query: Annotated[CarQuery, Query()]) -> SearchResult:
+    return await CARS.find(query)
+
+
+@app.get("/homes")
+async def homes(query: Annotated[HomeQuery, Query()]) -> SearchResult:
+    return await HOMES.find(query)
 
 
 @app.get("/shops/{shop}/search")

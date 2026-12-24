@@ -5,6 +5,8 @@ import json
 
 import httpx
 import pytest
+
+from srbija_shop.text import hide_phones
 from fastapi.testclient import TestClient
 from mcp import Client
 
@@ -105,6 +107,11 @@ def test_rest_api(site):
     assert client.get("/shops/nope/items/1").status_code == 502
 
 
+def test_foreign_phones_are_hidden():
+    assert hide_phones("Viber +41 76 000 00 00, 0041760000000") == "Viber [phone hidden], [phone hidden]"
+    assert hide_phones("VIN 12345678901, 197 000 km, 2007-2026") == "VIN 12345678901, 197 000 km, 2007-2026"
+
+
 def test_mcp_tools(site):
     async def run():
         async with Client(mcp) as client:
@@ -116,6 +123,6 @@ def test_mcp_tools(site):
             bad = await client.call_tool("get_item", {"shop": "kupujemprodajem", "item_id": "99"})
             return tools, good, bad
     tools, good, bad = asyncio.run(run())
-    assert tools == {"list_shops", "search_items", "search_all_shops", "get_item"}
+    assert tools == {"list_shops", "search_items", "search_all_shops", "search_cars", "search_homes", "get_item"}
     assert not good.is_error and good.structured_content["total"] == 2
     assert bad.is_error and "removed" in bad.content[0].text
