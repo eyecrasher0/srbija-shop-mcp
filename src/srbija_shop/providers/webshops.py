@@ -13,6 +13,65 @@ from ..text import plain, rsd
 EUR_RSD = 117  # The dinar is kept close to this rate; used only for price limits given in euros.
 
 
+def _nothing(shop_id: str, query: SearchQuery, note: str) -> SearchResult:
+    return SearchResult(shop=shop_id, total=0, page=query.page, pages=0, items=[], notes=[note])
+
+
+def limits(query: SearchQuery) -> tuple[int | None, int | None, list[str]]:
+    """Price limits in dinars and notes about them."""
+    notes = ["City was ignored: this is an online shop"] if query.city else []
+    rate = EUR_RSD if query.currency == "eur" else 1
+    low = None if query.price_from is None else query.price_from * rate
+    high = None if query.price_to is None else query.price_to * rate
+    if rate != 1 and (low is not None or high is not None):
+        notes.append(f"Price limits converted at about {EUR_RSD} RSD for 1 EUR")
+    return low, high, notes
+
+
+def narrow(items: list[Item], query: SearchQuery, low: int | None, high: int | None, notes: list[str],
+           server_price: bool = False, server_sort: bool = False) -> list[Item]:
+    """Do on one page what the shop did not do itself."""
+    if low is not None or high is not None:
+        items = [i for i in items if i.price is not None
+                 and (low is None or i.price >= low) and (high is None or i.price <= high)]
+        if not server_price:
+            notes.append("Price limits were applied to this page only; other pages may have more")
+    if query.sort != "default" and not server_sort:
+        sign = 1 if query.sort == "price_asc" else -1
+        items = sorted(items, key=lambda i: (i.price is None, (i.price or 0) * sign))
+        notes.append("Sorted within this page only")
+    return items
+
+
+def product_details(shop, item_id: str, url: str, product: dict) -> ItemDetails:
+    """Convert a schema.org Product."""
+    try:
+        offer = product.get("offers") or {}
+        if isinstance(offer, list):
+            offer = offer[0] if offer else {}
+        price = float(offer.get("price") or offer.get("lowPrice") or 0) or None
+        images = product.get("image") or []
+        images = [images] if isinstance(images, (str, dict)) else images
+        images = [i.get("url") or i.get("contentUrl") if isinstance(i, dict) else i for i in images]
+        images = [i for i in images if i]
+        brand = product.get("brand")
+        brand = brand.get("name") if isinstance(brand, dict) else brand
+        stock = str(offer.get("availability") or "").rsplit("/", 1)[-1]
+        category = product.get("category")
+        return ItemDetails(
+            shop=shop.id, id=item_id, url=url, title=plain(product["name"]), condition="new",
+            price=price, currency=str(offer.get("priceCurrency") or "RSD").lower() if price else None,
+            price_text=f"{price:,.0f} RSD".replace(",", ".") if price else "",
+            category=category if isinstance(category, str) else None,
+            image=images[0] if images else None, images=images,
+            description=plain(product.get("description") or ""),
+            attributes={"Brend": brand} if brand else {},
+            in_stock=(stock in ("InStock", "LimitedAvailability", "OnlineOnly")) if stock else None,
+        )
+    except (AttributeError, KeyError, TypeError, ValueError) as error:
+        raise ShopError(f"{shop.name} changed its product page format") from error
+
+
 class WebShop:
     id: str
     name: str
@@ -41,17 +100,8 @@ class WebShop:
     # What is common.
     async def search(self, query: SearchQuery) -> SearchResult:
         if query.condition not in (None, "new"):
-            return SearchResult(shop=self.id, total=0, page=query.page, pages=0, items=[],
-                                notes=["This shop sells new goods only"])
-        notes = []
-        if query.city:
-            notes.append("City was ignored: this is an online shop")
-        rate = EUR_RSD if query.currency == "eur" else 1
-        low = None if query.price_from is None else query.price_from * rate
-        high = None if query.price_to is None else query.price_to * rate
-        if rate != 1 and (low is not None or high is not None):
-            notes.append(f"Price limits converted at about {EUR_RSD} RSD for 1 EUR")
-
+            return _nothing(self.id, query, "This shop sells new goods only")
+        low, high, notes = limits(query)
         url, params = self.request(query, low, high)
         page = BeautifulSoup(await self._client.get_text(url, params), "html.parser")
         cards = page.select(self.card)
@@ -63,14 +113,7 @@ class WebShop:
 
         if pages is not None and query.page > pages:
             items = []  # Some shops repeat the last page forever.
-        if low is not None or high is not None:
-            items = [i for i in items if i.price is not None
-                     and (low is None or i.price >= low) and (high is None or i.price <= high)]
-            if not self.server_price:
-                notes.append("Price limits were applied to this page only; other pages may have more")
-        if query.sort != "default" and not self.server_sort:
-            items.sort(key=lambda i: (i.price is None, (i.price or 0) * (1 if query.sort == "price_asc" else -1)))
-            notes.append("Sorted within this page only")
+        items = narrow(items, query, low, high, notes, self.server_price, self.server_sort)
         return SearchResult(shop=self.id, total=total, page=query.page, pages=pages, items=items, notes=notes)
 
     def _item(self, card: Tag) -> Item:
@@ -92,31 +135,7 @@ class WebShop:
         product = _product(page)
         if product is None:
             raise ShopError(f"{self.name} has no product data on this page")
-        try:
-            offer = product.get("offers") or {}
-            if isinstance(offer, list):
-                offer = offer[0] if offer else {}
-            price = float(offer.get("price") or offer.get("lowPrice") or 0) or None
-            images = product.get("image") or []
-            images = [images] if isinstance(images, (str, dict)) else images
-            images = [i.get("url") or i.get("contentUrl") if isinstance(i, dict) else i for i in images]
-            images = [i for i in images if i]
-            brand = product.get("brand")
-            brand = brand.get("name") if isinstance(brand, dict) else brand
-            stock = str(offer.get("availability") or "").rsplit("/", 1)[-1]
-            category = product.get("category")
-            return ItemDetails(
-                shop=self.id, id=item_id, url=url, title=plain(product["name"]), condition="new",
-                price=price, currency=str(offer.get("priceCurrency") or "RSD").lower() if price else None,
-                price_text=f"{price:,.0f} RSD".replace(",", ".") if price else "",
-                category=category if isinstance(category, str) else None,
-                image=images[0] if images else None, images=images,
-                description=plain(product.get("description") or ""),
-                attributes={"Brend": brand} if brand else {},
-                in_stock=(stock in ("InStock", "LimitedAvailability", "OnlineOnly")) if stock else None,
-            )
-        except (AttributeError, KeyError, TypeError, ValueError) as error:
-            raise ShopError(f"{self.name} changed its product page format") from error
+        return product_details(self, item_id, url, product)
 
 
 def _product(page: BeautifulSoup) -> dict | None:

@@ -10,9 +10,12 @@ MCP server i lokalni REST API: AI asistent pretražuje srpske prodavnice i oglas
 | PC Practic | `pcpractic` | računari i oprema | ceo sajt |
 | Uspon | `uspon` | računari i tehnika | samo učitana strana |
 
+| Gigatron, ePonuda, Idealno | `gigatron`, `eponuda`, `idealno` | tehnika, poređenje cena | preko pregledača, prva strana (eksperimentalno) |
+
 Sajtovi koji (decembar 2026) nisu podržani:
 
-- **Gigatron, Tehnomanija, ePonuda, Idealno, BCGroup, Lilly**: blokiraju automatske zahteve.
+- **BCGroup, Lilly**: blokiraju automatske zahteve.
+- **Tehnomanija**: pravila zabranjuju programe za preuzimanje sadržaja.
 - **Shoppster, WinWin, ComTrade Shop, Maxi, Benu, dm, JYSK, Decathlon, Limundo, Kupindo**: robots.txt zatvara pretragu.
 - **Cenoteka**: pravila sajta zabranjuju skripte. **Halo oglasi**: pravila zabranjuju preuzimanje sadržaja.
 - **Dr Techno**: rezultati se učitavaju tek u pregledaču.
@@ -36,6 +39,20 @@ claude mcp add --scope user srbija-shop -- "$PWD/.venv/bin/srbija-shop-mcp"
 
 Alati: `list_shops`, `search_items`, `search_all_shops`, `get_item`.
 Primer: „Nađi polovan iPhone 13 u Nišu do 250 evra“.
+
+### Proširenje za Gigatron, ePonuda i Idealno
+
+Ovi sajtovi puštaju samo prave pregledače. Zato MCP otvori karticu u vašem pregledaču, vi po potrebi
+potvrdite da ste čovek, a proširenje pošalje proizvode sa te stranice nazad na ovaj računar.
+
+- **Firefox:** `about:debugging#/runtime/this-firefox` → „Load Temporary Add-on“ → `extension/manifest.json`.
+  Važi do gašenja Firefoxa; za trajnu instalaciju proširenje mora da se potpiše na addons.mozilla.org.
+- **Chrome, Brave, Edge:** `chrome://extensions` → „Developer mode“ → „Load unpacked“ → folder `extension`.
+
+Ako proširenje nije u podrazumevanom pregledaču, podesite npr. `SRBIJA_SHOP_BROWSER=firefox`.
+
+Proširenje radi samo u karticama koje je otvorio MCP, ne čita kolačiće ni lozinke i ne rešava captcha.
+Jedan zahtev otvara jednu karticu; `search_all_shops` ih ne otvara.
 
 ### REST API
 

@@ -11,7 +11,7 @@ from pydantic import Field
 
 from .http import NotFound, ShopError
 from .models import ItemDetails, MultiSearchResult, SearchQuery, SearchResult
-from .providers import SHOPS, get_shop, search_everywhere
+from .providers import describe_shops, get_shop, search_everywhere
 
 app = FastAPI(title="Srbija Shop API", version="0.1.0")
 
@@ -23,7 +23,7 @@ async def shop_error(_: Request, error: ShopError) -> JSONResponse:
 
 @app.get("/shops")
 async def shops() -> list[dict[str, str]]:
-    return [{"id": s.id, "name": s.name, "url": s.url} for s in SHOPS.values()]
+    return describe_shops()
 
 
 class EverywhereQuery(SearchQuery):
