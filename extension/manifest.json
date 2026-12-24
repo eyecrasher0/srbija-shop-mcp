@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Srbija Shop MCP",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Šalje proizvode sa stranice koju je otvorio vaš AI asistent u srbija-shop-mcp na ovom računaru.",
   "permissions": ["storage"],
   "host_permissions": [
@@ -22,8 +22,8 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "srbija-shop-mcp@eyecrasher0",
-      "strict_min_version": "128.0",
-      "data_collection_permissions": { "required": ["none"] }
+      "strict_min_version": "140.0",
+      "data_collection_permissions": { "required": ["websiteContent"] }
     }
   }
 }

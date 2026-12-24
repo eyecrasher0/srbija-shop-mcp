@@ -46,7 +46,8 @@ Ovi sajtovi puštaju samo prave pregledače. Zato MCP otvori karticu u vašem pr
 potvrdite da ste čovek, a proširenje pošalje proizvode sa te stranice nazad na ovaj računar.
 
 - **Firefox:** `about:debugging#/runtime/this-firefox` → „Load Temporary Add-on“ → `extension/manifest.json`.
-  Važi do gašenja Firefoxa; za trajnu instalaciju proširenje mora da se potpiše na addons.mozilla.org.
+  Važi do gašenja Firefoxa; za trajnu instalaciju otvorite potpisani `.xpi`. Potreban je Firefox 140+.
+  Fajl za potpisivanje na addons.mozilla.org pravi `python3 scripts/build_extension.py`.
 - **Chrome, Brave, Edge:** `chrome://extensions` → „Developer mode“ → „Load unpacked“ → folder `extension`.
 
 Ako proširenje nije u podrazumevanom pregledaču, podesite npr. `SRBIJA_SHOP_BROWSER=firefox`.
