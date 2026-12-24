@@ -109,10 +109,10 @@ def test_mcp_tools(site):
     async def run():
         async with Client(mcp) as client:
             tools = {t.name for t in (await client.list_tools()).tools}
-            good = await client.call_tool("search_items", {"query": "telefon"})
-            bad = await client.call_tool("get_item", {"item_id": "99"})
+            good = await client.call_tool("search_items", {"shop": "kupujemprodajem", "query": "telefon"})
+            bad = await client.call_tool("get_item", {"shop": "kupujemprodajem", "item_id": "99"})
             return tools, good, bad
     tools, good, bad = asyncio.run(run())
-    assert tools == {"list_shops", "search_items", "get_item"}
+    assert tools == {"list_shops", "search_items", "search_all_shops", "get_item"}
     assert not good.is_error and good.structured_content["total"] == 2
     assert bad.is_error and "removed" in bad.content[0].text

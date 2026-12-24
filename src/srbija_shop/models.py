@@ -30,6 +30,7 @@ class Item(BaseModel):
     condition: str | None = None
     location: str | None = None
     category: str | None = None
+    seller: str | None = Field(None, description="Company selling through a marketplace")
     wanted: bool = Field(False, description="True when the author wants to BUY this item")
     promoted: bool = Field(False, description="Paid placement, shown regardless of sorting")
     updated: str | None = None
@@ -41,6 +42,7 @@ class ItemDetails(Item):
     description: str = ""
     attributes: dict[str, str] = {}
     images: list[str] = []
+    in_stock: bool | None = None
     price_fixed: bool = False
     seller_reviews_positive: int | None = None
     seller_reviews_negative: int | None = None
@@ -48,7 +50,13 @@ class ItemDetails(Item):
 
 class SearchResult(BaseModel):
     shop: str
-    total: int
+    total: int | None = Field(description="None when the shop does not say")
     page: int
-    pages: int
+    pages: int | None
     items: list[Item]
+    notes: list[str] = Field([], description="Filters the shop could not apply fully")
+
+
+class MultiSearchResult(BaseModel):
+    results: list[SearchResult]
+    errors: dict[str, str]

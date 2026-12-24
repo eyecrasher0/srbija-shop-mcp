@@ -7,9 +7,11 @@ import uvicorn
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse
 
+from pydantic import Field
+
 from .http import NotFound, ShopError
-from .models import ItemDetails, SearchQuery, SearchResult
-from .providers import SHOPS, get_shop
+from .models import ItemDetails, MultiSearchResult, SearchQuery, SearchResult
+from .providers import SHOPS, get_shop, search_everywhere
 
 app = FastAPI(title="Srbija Shop API", version="0.1.0")
 
@@ -24,12 +26,21 @@ async def shops() -> list[dict[str, str]]:
     return [{"id": s.id, "name": s.name, "url": s.url} for s in SHOPS.values()]
 
 
+class EverywhereQuery(SearchQuery):
+    limit: int = Field(5, ge=1, le=20)
+
+
+@app.get("/search")
+async def search_all(query: Annotated[EverywhereQuery, Query()]) -> MultiSearchResult:
+    return await search_everywhere(query, query.limit)
+
+
 @app.get("/shops/{shop}/search")
 async def search(shop: str, query: Annotated[SearchQuery, Query()]) -> SearchResult:
     return await get_shop(shop).search(query)
 
 
-@app.get("/shops/{shop}/items/{item_id}")
+@app.get("/shops/{shop}/items/{item_id:path}")
 async def item(shop: str, item_id: str) -> ItemDetails:
     return await get_shop(shop).details(item_id)
 

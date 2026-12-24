@@ -4,13 +4,13 @@ The site's /api/ is closed in robots.txt and is not used here. Seller names,
 phone numbers and account ids are deliberately never copied into results.
 """
 
-import html
 import json
 import re
 import unicodedata
 
 from ..http import PoliteClient, ShopError
 from ..models import Item, ItemDetails, SearchQuery, SearchResult
+from ..text import plain
 
 BASE = "https://www.kupujemprodajem.com"
 _STATE = re.compile(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', re.S)
@@ -39,8 +39,7 @@ def _hide_phones(text: str) -> str:
 
 
 def _plain(text: str) -> str:
-    text = re.sub(r"<br\s*/?>|</p>", "\n", text, flags=re.I)
-    return _hide_phones(html.unescape(re.sub(r"<[^>]+>", "", text))).strip()
+    return _hide_phones(plain(text))
 
 
 def _number(value) -> int | None:
