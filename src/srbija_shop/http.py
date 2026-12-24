@@ -5,7 +5,7 @@ import time
 
 import httpx
 
-USER_AGENT = "srbija-shop-mcp/0.1 (personal shopping assistant)"
+USER_AGENT = "srbija-shop-mcp/0.2 (personal shopping assistant)"
 
 
 class ShopError(Exception):

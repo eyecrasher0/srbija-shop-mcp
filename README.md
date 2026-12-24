@@ -22,33 +22,45 @@ Sajtovi koji (decembar 2026) nisu podržani:
 
 Nezvaničan projekat, nije povezan sa navedenim sajtovima.
 
+## Najlakše: pošaljite link svom AI asistentu
+
+Asistentu koji ima pristup terminalu (Claude Code, Codex, Cursor…) napišite:
+
+> Podesi mi ovo i nađi polovan iPhone 13 u Nišu do 250 evra: https://github.com/eyecrasher0/srbija-shop-mcp
+
+Uputstvo za njega je u [AGENTS.md](AGENTS.md). Asistent bez terminala (običan čat na sajtu) ne može sam da pretražuje.
+
 ## Instalacija
 
-Potreban je Python 3.11+.
+Python ne treba instalirati posebno.
+
+**Claude Desktop:** preuzmite `srbija-shop-mcp.mcpb` sa [stranice izdanja](https://github.com/eyecrasher0/srbija-shop-mcp/releases/latest),
+otvorite ga i kliknite „Install“.
+
+**Claude Code, Linux i macOS:**
 
 ```bash
-python3 -m venv .venv
-.venv/bin/pip install -e ".[dev]"
+curl -LsSf https://raw.githubusercontent.com/eyecrasher0/srbija-shop-mcp/main/install.sh | sh
 ```
 
-### MCP (Claude Code)
+**Claude Code, Windows (PowerShell):**
 
-```bash
-claude mcp add --scope user srbija-shop -- "$PWD/.venv/bin/srbija-shop-mcp"
+```powershell
+irm https://raw.githubusercontent.com/eyecrasher0/srbija-shop-mcp/main/install.ps1 | iex
 ```
+
+Za druge MCP programe ista komanda na kraju ispiše podešavanja koja treba dodati.
+Zatim pitajte, na primer: „Nađi polovan iPhone 13 u Nišu do 250 evra“.
 
 Alati: `list_shops`, `search_items`, `search_all_shops`, `get_item`.
-Primer: „Nađi polovan iPhone 13 u Nišu do 250 evra“.
 
 ### Proširenje za Gigatron, ePonuda i Idealno
 
 Ovi sajtovi puštaju samo prave pregledače. Zato MCP otvori karticu u vašem pregledaču, vi po potrebi
 potvrdite da ste čovek, a proširenje pošalje proizvode sa te stranice nazad na ovaj računar.
 
-- **Firefox:** `about:debugging#/runtime/this-firefox` → „Load Temporary Add-on“ → `extension/manifest.json`.
-  Važi do gašenja Firefoxa; za trajnu instalaciju otvorite potpisani `.xpi`. Potreban je Firefox 140+.
-  Fajl za potpisivanje na addons.mozilla.org pravi `python3 scripts/build_extension.py`.
-- **Chrome, Brave, Edge:** `chrome://extensions` → „Developer mode“ → „Load unpacked“ → folder `extension`.
+- **Firefox 140+:** preuzmite `srbija-shop-mcp.xpi` sa [stranice izdanja](https://github.com/eyecrasher0/srbija-shop-mcp/releases/latest), otvorite ga u Firefoxu i kliknite „Add“.
+- **Chrome, Brave, Edge:** `chrome://extensions` → „Developer mode“ → „Load unpacked“ → folder `extension` (nije isprobano).
 
 Ako proširenje nije u podrazumevanom pregledaču, podesite npr. `SRBIJA_SHOP_BROWSER=firefox`.
 
@@ -58,7 +70,7 @@ Jedan zahtev otvara jednu karticu i u njoj čita najviše 5 strana (`max_pages`)
 ### REST API
 
 ```bash
-.venv/bin/srbija-shop-api   # http://127.0.0.1:8787/docs
+srbija-shop-api   # http://127.0.0.1:8787/docs
 ```
 
 - `GET /shops`
@@ -82,8 +94,16 @@ Port se menja preko `SRBIJA_SHOP_PORT`. API sluša samo na ovom računaru.
 
 Za običnu prodavnicu nasledite `WebShop` iz `providers/webshops.py`, inače napravite klasu po `providers/base.py`, pa je dodajte u `providers/__init__.py`. MCP i API je odmah vide.
 
-## Testovi
+## Razvoj
 
 ```bash
+python3 -m venv .venv
+.venv/bin/pip install -e ".[dev]"
 .venv/bin/pytest
+python3 scripts/build_mcpb.py        # paket za Claude Desktop
+python3 scripts/build_extension.py   # fajl za potpisivanje na addons.mozilla.org
 ```
+
+## Licenca
+
+[GPL-3.0](LICENSE)

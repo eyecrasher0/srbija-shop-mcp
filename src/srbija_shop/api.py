@@ -13,7 +13,7 @@ from .http import NotFound, ShopError
 from .models import ItemDetails, MultiSearchResult, SearchQuery, SearchResult
 from .providers import describe_shops, get_shop, search_everywhere
 
-app = FastAPI(title="Srbija Shop API", version="0.1.0")
+app = FastAPI(title="Srbija Shop API", version="0.2.0")
 
 
 @app.exception_handler(ShopError)
